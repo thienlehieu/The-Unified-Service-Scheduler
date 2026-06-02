@@ -5,7 +5,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.domains.lookups import Dealership, ServiceBay, ServiceType, Technician, Vehicle
+from src.domains.dealership import Dealership
+from src.domains.service_bay import ServiceBay
+from src.domains.service_type import ServiceType
+from src.domains.technician import Technician
+from src.domains.vehicle import Vehicle
 from src.repository.fake import FakeAppointmentRepository
 
 

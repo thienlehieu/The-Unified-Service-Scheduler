@@ -6,7 +6,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from src.application.use_cases.BookAppointment import BookAppointmentUseCase
-from src.domains.lookups import ServiceBay, ServiceType, Technician
+from src.domains.service_bay import ServiceBay
+from src.domains.service_type import ServiceType
+from src.domains.technician import Technician
 from src.errors import BookingError, BookingErrorCode
 from src.repository.fake import FakeAppointmentRepository
 
@@ -105,7 +107,8 @@ async def test_adjacent_slot_succeeds(
     fake_repo: FakeAppointmentRepository, future_start: datetime
 ) -> None:
     # Add a second bay + technician so parallel non-overlapping bookings work
-    from src.domains.lookups import ServiceBay, Technician
+    from src.domains.service_bay import ServiceBay
+    from src.domains.technician import Technician
 
     fake_repo.add_service_bay(ServiceBay(id=2, dealership_id=1, name="Bay B", is_active=True))
     fake_repo.add_technician(Technician(id=2, dealership_id=1, name="Bob", is_active=True))

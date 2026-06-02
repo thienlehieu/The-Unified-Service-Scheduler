@@ -124,7 +124,7 @@ Wires concrete implementations to use cases. FastAPI `Depends()` calls `bootstra
 **Rationale**:
 ServiceType (including `duration_minutes`) and Dealership metadata are read on every booking request but change rarely (configuration, not transactional data). Caching them eliminates two DB round-trips per booking request, directly improving p95 latency.
 
-**Cache keys**: `service_type:{uuid}` → serialized JSON, TTL = 300 s  
+**Cache keys**: `service_type:{id}` → serialized JSON, TTL = 300 s  
 **Invalidation**: TTL expiry only (v1). A future `CACHE_INVALIDATED` admin event can bust keys explicitly.
 
 **Cache layer placement**: Inside the `PostgresAppointmentRepository` read methods (cache-aside pattern). The `FakeRepository` bypasses caching entirely.

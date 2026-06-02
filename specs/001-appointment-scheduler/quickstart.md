@@ -73,9 +73,9 @@ curl -X POST http://localhost:8000/api/v1/appointments \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <your-jwt>" \
   -d '{
-    "vehicle_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-    "service_type_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "dealership_id": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    "vehicle_id": 1,
+    "service_type_id": 1,
+    "dealership_id": 1,
     "requested_start_time": "2026-06-15T09:00:00Z"
   }'
 ```
@@ -83,10 +83,10 @@ curl -X POST http://localhost:8000/api/v1/appointments \
 **Success (201 Created)**:
 ```json
 {
-  "id": "b5a8d0f0-4e2a-4f19-8ad3-c5bc6a234567",
+  "id": 1,
   "status": "CONFIRMED",
-  "service_bay_id": "...",
-  "technician_id": "...",
+  "service_bay_id": 1,
+  "technician_id": 1,
   "start_time": "2026-06-15T09:00:00Z",
   "end_time": "2026-06-15T09:30:00Z",
   ...
@@ -107,7 +107,7 @@ curl -X POST http://localhost:8000/api/v1/appointments \
 ## 5. Retrieve an appointment
 
 ```bash
-curl http://localhost:8000/api/v1/appointments/b5a8d0f0-4e2a-4f19-8ad3-c5bc6a234567 \
+curl http://localhost:8000/api/v1/appointments/1 \
   -H "Authorization: Bearer <your-jwt>"
 ```
 

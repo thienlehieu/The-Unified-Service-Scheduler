@@ -8,9 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from src.config import Settings, get_settings
 
-# ---------------------------------------------------------------------------
+
 # Module-level singletons (initialised lazily in bootstrap())
-# ---------------------------------------------------------------------------
 _engine = None  # type: ignore[assignment]
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 _redis_client: aioredis.Redis | None = None  # type: ignore[type-arg]
@@ -43,10 +42,7 @@ def bootstrap(settings: Settings | None = None) -> None:
     )
 
 
-# ---------------------------------------------------------------------------
 # FastAPI dependency — yields an AsyncSession per request
-# ---------------------------------------------------------------------------
-
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     if _session_factory is None:
         raise RuntimeError("bootstrap() has not been called")

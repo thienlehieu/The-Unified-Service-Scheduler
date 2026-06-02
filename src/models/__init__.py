@@ -9,6 +9,23 @@ class Base(DeclarativeBase):
 
 
 # Import all models so Alembic autogenerate picks them up
-from src.models import orm as _orm  # noqa: E402, F401
+from src.models.appointment import AppointmentModel  # noqa: E402
+from src.models.customer import CustomerModel  # noqa: E402
+from src.models.dealership import DealershipModel  # noqa: E402
+from src.models.service_bay import ServiceBayModel  # noqa: E402
+from src.models.service_type import ServiceTypeModel  # noqa: E402
+from src.models.technician import TechnicianModel  # noqa: E402
+from src.models.technician_qualification import TechnicianQualificationModel  # noqa: E402
+from src.models.vehicle import VehicleModel  # noqa: E402
 
-__all__ = ["Base"]
+__all__ = [
+    "AppointmentModel",
+    "Base",
+    "CustomerModel",
+    "DealershipModel",
+    "ServiceBayModel",
+    "ServiceTypeModel",
+    "TechnicianModel",
+    "TechnicianQualificationModel",
+    "VehicleModel",
+]

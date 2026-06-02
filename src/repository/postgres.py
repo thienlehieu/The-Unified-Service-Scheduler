@@ -12,15 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domains.appointment import Appointment
 from src.domains.availability import AvailabilityQuery, AvailabilityResult
-from src.domains.lookups import (
-    Dealership,
-    ServiceBay,
-    ServiceType,
-    Technician,
-    Vehicle,
-)
+from src.domains.dealership import Dealership
+from src.domains.service_bay import ServiceBay
+from src.domains.service_type import ServiceType
+from src.domains.technician import Technician
+from src.domains.vehicle import Vehicle
 from src.errors import BookingError, BookingErrorCode
-from src.models.orm import (
+from src.models import (
     AppointmentModel,
     DealershipModel,
     ServiceBayModel,
@@ -49,10 +47,6 @@ class PostgresAppointmentRepository:
         self._session = session
         self._redis = redis
         self._cache_ttl = cache_ttl
-
-    # ------------------------------------------------------------------
-    # Reference data (cache-aside)
-    # ------------------------------------------------------------------
 
     async def get_service_type(self, service_type_id: int) -> ServiceType | None:
         cache_key = f"service_type:{service_type_id}"
@@ -112,10 +106,6 @@ class PostgresAppointmentRepository:
         row = result.scalar_one_or_none()
         return row.to_domain() if row else None
 
-    # ------------------------------------------------------------------
-    # Availability — SELECT FOR UPDATE SKIP LOCKED
-    # ------------------------------------------------------------------
-
     async def find_available_resources(
         self, query: AvailabilityQuery
     ) -> AvailabilityResult:
@@ -128,7 +118,7 @@ class PostgresAppointmentRepository:
         This must be called inside an active transaction (the session's autobegin
         transaction is sufficient when the caller commits right after save()).
         """
-        # --- Free service bay ---
+        # Free service bay
         bay_sql = text(
             """
             SELECT sb.id, sb.dealership_id, sb.name, sb.is_active
@@ -166,7 +156,7 @@ class PostgresAppointmentRepository:
             is_active=bay_row["is_active"],
         )
 
-        # --- Check any technician is qualified ---
+        # Check any technician is qualified
         qual_check_sql = text(
             """
             SELECT 1
@@ -185,7 +175,7 @@ class PostgresAppointmentRepository:
         if qual_result.first() is None:
             raise BookingError(BookingErrorCode.NO_QUALIFIED_TECHNICIAN)
 
-        # --- Free qualified technician ---
+        # Free qualified technician
         tech_sql = text(
             """
             SELECT t.id, t.dealership_id, t.name, t.is_active
@@ -227,10 +217,6 @@ class PostgresAppointmentRepository:
         )
 
         return AvailabilityResult(service_bay=free_bay, technician=free_tech)
-
-    # ------------------------------------------------------------------
-    # Appointment CRUD
-    # ------------------------------------------------------------------
 
     async def save(self, appointment: Appointment) -> Appointment:
         row = AppointmentModel.from_domain(appointment)

@@ -1,10 +1,11 @@
 """FastAPI application factory."""
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -13,19 +14,11 @@ from src.config import get_settings
 from src.errors import BookingError
 
 
-# ---------------------------------------------------------------------------
-# Lifespan
-# ---------------------------------------------------------------------------
-
 @asynccontextmanager
-async def lifespan(app: FastAPI):  # type: ignore[type-arg]
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # type: ignore[type-arg]
     bootstrap()
     yield
 
-
-# ---------------------------------------------------------------------------
-# Exception handlers
-# ---------------------------------------------------------------------------
 
 async def booking_error_handler(request: Request, exc: BookingError) -> JSONResponse:
     return JSONResponse(
@@ -41,9 +34,15 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
     )
 
 
-# ---------------------------------------------------------------------------
-# Factory
-# ---------------------------------------------------------------------------
+def _parse_debug_customer_id(raw_customer_id: str | None) -> int | None:
+    if raw_customer_id is None:
+        return None
+
+    try:
+        return int(raw_customer_id)
+    except ValueError:
+        return None
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -56,6 +55,18 @@ def create_app() -> FastAPI:
         docs_url="/docs" if settings.is_development else None,
         redoc_url="/redoc" if settings.is_development else None,
     )
+
+    @app.middleware("http")
+    async def inject_debug_customer_id(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        if settings.is_development:
+            customer_id = _parse_debug_customer_id(request.headers.get("X-Customer-Id"))
+            if customer_id is not None:
+                request.state.customer_id = customer_id
+
+        return await call_next(request)
 
     # CORS — tighten origins for production via environment
     app.add_middleware(

@@ -1,4 +1,3 @@
-"""GetAppointment use case — retrieves an appointment by ID for the owning customer."""
 from __future__ import annotations
 
 from src.domains.appointment import Appointment

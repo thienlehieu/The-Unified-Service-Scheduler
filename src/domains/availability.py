@@ -4,7 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from src.domains.lookups import ServiceBay, Technician
+from src.domains.service_bay import ServiceBay
+from src.domains.technician import Technician
 
 
 @dataclass(frozen=True)

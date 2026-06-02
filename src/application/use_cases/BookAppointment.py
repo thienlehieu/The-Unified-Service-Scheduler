@@ -10,7 +10,6 @@ from src.repository.abstract import AbstractAppointmentRepository
 
 
 class BookAppointmentUseCase:
-    """Orchestrates the complete booking flow for User Story 1."""
 
     def __init__(self, repository: AbstractAppointmentRepository) -> None:
         self._repo = repository
@@ -33,11 +32,9 @@ class BookAppointmentUseCase:
         """
         now = datetime.now(tz=timezone.utc)
 
-        # --- Temporal validation ---
         if requested_start <= now:
             raise BookingError(BookingErrorCode.INVALID_REQUESTED_TIME)
 
-        # --- Reference-data validation ---
         service_type = await self._repo.get_service_type(service_type_id)
         if service_type is None:
             raise BookingError(BookingErrorCode.RESOURCE_NOT_FOUND)
@@ -50,10 +47,8 @@ class BookAppointmentUseCase:
         if vehicle is None:
             raise BookingError(BookingErrorCode.RESOURCE_NOT_FOUND)
 
-        # --- Time window ---
         requested_end = requested_start + timedelta(minutes=service_type.duration_minutes)
 
-        # --- Atomic resource allocation (SELECT FOR UPDATE SKIP LOCKED) ---
         query = AvailabilityQuery(
             dealership_id=dealership_id,
             service_type_id=service_type_id,
@@ -62,7 +57,6 @@ class BookAppointmentUseCase:
         )
         availability = await self._repo.find_available_resources(query)
 
-        # --- Persist ---
         appointment = Appointment(
             customer_id=customer_id,
             vehicle_id=vehicle_id,

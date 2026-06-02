@@ -5,22 +5,16 @@ from typing import Protocol, runtime_checkable
 
 from src.domains.appointment import Appointment
 from src.domains.availability import AvailabilityQuery, AvailabilityResult
-from src.domains.lookups import (
-    Dealership,
-    ServiceBay,
-    ServiceType,
-    Technician,
-    Vehicle,
-)
+from src.domains.dealership import Dealership
+from src.domains.service_bay import ServiceBay
+from src.domains.service_type import ServiceType
+from src.domains.technician import Technician
+from src.domains.vehicle import Vehicle
 
 
 @runtime_checkable
 class AbstractAppointmentRepository(Protocol):
     """Defines all persistence operations required by appointment use cases."""
-
-    # ------------------------------------------------------------------
-    # Reference data (read-only; may be served from cache)
-    # ------------------------------------------------------------------
 
     async def get_service_type(self, service_type_id: int) -> ServiceType | None:
         ...
@@ -31,10 +25,6 @@ class AbstractAppointmentRepository(Protocol):
     async def get_vehicle(self, vehicle_id: int, customer_id: int) -> Vehicle | None:
         """Return vehicle only when it belongs to ``customer_id``, else None."""
         ...
-
-    # ------------------------------------------------------------------
-    # Availability — implements the slot-locking query
-    # ------------------------------------------------------------------
 
     async def find_available_resources(
         self,
@@ -48,10 +38,6 @@ class AbstractAppointmentRepository(Protocol):
         concurrent winner for each time slot.
         """
         ...
-
-    # ------------------------------------------------------------------
-    # Appointment CRUD
-    # ------------------------------------------------------------------
 
     async def save(self, appointment: Appointment) -> Appointment:
         """Persist a new appointment and return it with server-assigned fields populated."""

@@ -35,7 +35,7 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | External identifier |
+| `id` | integer | PK, immutable | Internal primary key |
 | `created_at` | datetime (UTC) | Non-null | When first seen by this service |
 
 > Customer records are read-only reference data. This service does not create or manage customers.
@@ -47,8 +47,8 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | External identifier |
-| `customer_id` | UUID | FK → Customer, Non-null | Owner of the vehicle |
+| `id` | integer | PK, immutable | Internal primary key |
+| `customer_id` | integer | FK → Customer, Non-null | Owner of the vehicle |
 | `created_at` | datetime (UTC) | Non-null | — |
 
 **Relationships**:
@@ -62,7 +62,7 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | — |
+| `id` | integer | PK, immutable | — |
 | `name` | string (255) | Non-null | — |
 | `created_at` | datetime (UTC) | Non-null | — |
 
@@ -77,7 +77,7 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | — |
+| `id` | integer | PK, immutable | — |
 | `name` | string (255) | Non-null, unique | e.g. "Oil Change" |
 | `duration_minutes` | integer | Non-null, > 0 | Drives end_time calculation |
 | `created_at` | datetime (UTC) | Non-null | — |
@@ -93,8 +93,8 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | — |
-| `dealership_id` | UUID | FK → Dealership, Non-null | — |
+| `id` | integer | PK, immutable | — |
+| `dealership_id` | integer | FK → Dealership, Non-null | — |
 | `name` | string (100) | Non-null | e.g. "Bay 1", "Bay A" |
 | `is_active` | boolean | Non-null, default true | Inactive bays are excluded from availability |
 | `created_at` | datetime (UTC) | Non-null | — |
@@ -110,8 +110,8 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | — |
-| `dealership_id` | UUID | FK → Dealership, Non-null | Technicians are dealership-scoped |
+| `id` | integer | PK, immutable | — |
+| `dealership_id` | integer | FK → Dealership, Non-null | Technicians are dealership-scoped |
 | `name` | string (255) | Non-null | — |
 | `is_active` | boolean | Non-null, default true | Inactive technicians excluded from availability |
 | `created_at` | datetime (UTC) | Non-null | — |
@@ -127,8 +127,8 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `technician_id` | UUID | FK → Technician, PK (composite) | — |
-| `service_type_id` | UUID | FK → ServiceType, PK (composite) | — |
+| `technician_id` | integer | FK → Technician, PK (composite) | — |
+| `service_type_id` | integer | FK → ServiceType, PK (composite) | — |
 | `granted_at` | datetime (UTC) | Non-null | When qualification was added |
 
 **Constraints**:
@@ -141,13 +141,13 @@ Dealership ──< ServiceBay ────────────────�
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | UUID | PK, immutable | Idempotency key; returned on creation |
-| `customer_id` | UUID | FK → Customer, Non-null | Pre-verified by upstream gateway |
-| `vehicle_id` | UUID | FK → Vehicle, Non-null | Must belong to `customer_id` |
-| `dealership_id` | UUID | FK → Dealership, Non-null | Derived from ServiceBay's dealership |
-| `service_type_id` | UUID | FK → ServiceType, Non-null | — |
-| `service_bay_id` | UUID | FK → ServiceBay, Non-null | Assigned by the booking use case |
-| `technician_id` | UUID | FK → Technician, Non-null | Assigned by the booking use case |
+| `id` | integer | PK, immutable | Database-generated primary key; returned on creation |
+| `customer_id` | integer | FK → Customer, Non-null | Pre-verified by upstream gateway |
+| `vehicle_id` | integer | FK → Vehicle, Non-null | Must belong to `customer_id` |
+| `dealership_id` | integer | FK → Dealership, Non-null | Derived from ServiceBay's dealership |
+| `service_type_id` | integer | FK → ServiceType, Non-null | — |
+| `service_bay_id` | integer | FK → ServiceBay, Non-null | Assigned by the booking use case |
+| `technician_id` | integer | FK → Technician, Non-null | Assigned by the booking use case |
 | `start_time` | datetime (UTC, timezone-aware) | Non-null | Desired start time from request |
 | `end_time` | datetime (UTC, timezone-aware) | Non-null | `start_time + service_type.duration_minutes` |
 | `status` | enum | Non-null, default `CONFIRMED` | `CONFIRMED` only in v1; `CANCELLED` reserved |

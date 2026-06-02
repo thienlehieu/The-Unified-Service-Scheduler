@@ -1,7 +1,7 @@
 """Appointments API routes."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.use_cases.BookAppointment import BookAppointmentUseCase
@@ -12,13 +12,9 @@ from src.errors import BookingError, BookingErrorCode
 from src.presentation.schemas import AppointmentView, BookAppointmentInput
 from src.repository.postgres import PostgresAppointmentRepository
 
+
 router = APIRouter()
-
-
-# ---------------------------------------------------------------------------
-# Dependency — builds the concrete repository + use case
-# ---------------------------------------------------------------------------
-
+ 
 
 def _get_repo(
     session: AsyncSession = Depends(get_db),
@@ -26,7 +22,7 @@ def _get_repo(
     try:
         redis_client = get_redis()
     except RuntimeError:
-        redis_client = None  # type: ignore[assignment]
+        redis_client = None
 
     from src.config import get_settings
 
@@ -44,20 +40,34 @@ def _get_use_case(
     return BookAppointmentUseCase(repo)
 
 
-def _get_customer_id(request: Request) -> int:
+def _parse_customer_id(raw_customer_id: str | None) -> int | None:
+    if raw_customer_id is None:
+        return None
+
+    try:
+        return int(raw_customer_id)
+    except ValueError as exc:
+        raise BookingError(
+            BookingErrorCode.VALIDATION_ERROR,
+            detail="X-Customer-Id header must be a valid integer.",
+        ) from exc
+
+
+def _get_customer_id(
+    request: Request,
+    x_customer_id: str | None = Header(default=None, alias="X-Customer-Id"),
+) -> int:
     """Extract customer_id from JWT claims stored in request.state by auth middleware."""
     customer_id: int | None = getattr(request.state, "customer_id", None)
+    if customer_id is None:
+        customer_id = _parse_customer_id(x_customer_id)
+
     if customer_id is None:
         raise BookingError(
             BookingErrorCode.VALIDATION_ERROR,
             detail="Authentication required: customer identity not found.",
         )
     return customer_id
-
-
-# ---------------------------------------------------------------------------
-# POST /api/v1/appointments
-# ---------------------------------------------------------------------------
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=AppointmentView)
@@ -76,11 +86,6 @@ async def book_appointment(
     return _to_view(appointment)
 
 
-# ---------------------------------------------------------------------------
-# GET /api/v1/appointments/{appointment_id}
-# ---------------------------------------------------------------------------
-
-
 @router.get("/{appointment_id}", status_code=status.HTTP_200_OK, response_model=AppointmentView)
 async def get_appointment(
     appointment_id: int,
@@ -92,11 +97,6 @@ async def get_appointment(
         appointment_id=appointment_id, customer_id=customer_id
     )
     return _to_view(appointment)
-
-
-# ---------------------------------------------------------------------------
-# Helper
-# ---------------------------------------------------------------------------
 
 
 def _to_view(appt: Appointment) -> AppointmentView:

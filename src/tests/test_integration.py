@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta, timezone
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Generator
 
 import pytest
 
@@ -15,11 +15,24 @@ import pytest
 pytest.importorskip("testcontainers")
 pytest.importorskip("asyncpg")
 
-from testcontainers.postgres import PostgresContainer  # type: ignore[import-untyped]
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from testcontainers.postgres import PostgresContainer
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from src.models import Base
-from src.models import orm as _orm  # noqa: F401 — register models on Base.metadata
+from src.models import (  # noqa: F401
+    CustomerModel,
+    DealershipModel,
+    ServiceBayModel,
+    ServiceTypeModel,
+    TechnicianModel,
+    TechnicianQualificationModel,
+    VehicleModel,
+)
 from src.repository.postgres import PostgresAppointmentRepository
 from src.application.use_cases.BookAppointment import BookAppointmentUseCase
 from src.application.use_cases.GetAppointment import GetAppointmentUseCase
@@ -32,7 +45,7 @@ from src.errors import BookingError, BookingErrorCode
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(scope="session")
-def postgres_url() -> str:
+def postgres_url() -> Generator[str, None, None]:
     with PostgresContainer("postgres:16-alpine") as pg:
         # asyncpg requires postgresql+asyncpg scheme
         url = pg.get_connection_url().replace("psycopg2", "asyncpg").replace("postgresql://", "postgresql+asyncpg://")
@@ -40,7 +53,7 @@ def postgres_url() -> str:
 
 
 @pytest.fixture(scope="session")
-async def engine(postgres_url: str):
+async def engine(postgres_url: str) -> AsyncGenerator[AsyncEngine, None]:
     eng = create_async_engine(postgres_url, echo=False)
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -49,7 +62,7 @@ async def engine(postgres_url: str):
 
 
 @pytest.fixture()
-async def db_session(engine) -> AsyncGenerator[AsyncSession, None]:
+async def db_session(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
     factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
     async with factory() as session:
         yield session
@@ -61,16 +74,6 @@ async def db_session(engine) -> AsyncGenerator[AsyncSession, None]:
 # ---------------------------------------------------------------------------
 
 async def _seed(session: AsyncSession) -> None:
-    from src.models.orm import (
-        CustomerModel,
-        DealershipModel,
-        ServiceBayModel,
-        ServiceTypeModel,
-        TechnicianModel,
-        TechnicianQualificationModel,
-        VehicleModel,
-    )
-
     session.add_all([
         ServiceTypeModel(id=1, name="Oil Change", duration_minutes=60),
         DealershipModel(id=1, name="Downtown Auto", timezone="America/New_York"),

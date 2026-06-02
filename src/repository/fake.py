@@ -5,13 +5,11 @@ from datetime import datetime
 
 from src.domains.appointment import Appointment, AppointmentStatus
 from src.domains.availability import AvailabilityQuery, AvailabilityResult
-from src.domains.lookups import (
-    Dealership,
-    ServiceBay,
-    ServiceType,
-    Technician,
-    Vehicle,
-)
+from src.domains.dealership import Dealership
+from src.domains.service_bay import ServiceBay
+from src.domains.service_type import ServiceType
+from src.domains.technician import Technician
+from src.domains.vehicle import Vehicle
 from src.errors import BookingError, BookingErrorCode
 
 
@@ -33,10 +31,6 @@ class FakeAppointmentRepository:
 
         # technician qualifications: set of (technician_id, service_type_id)
         self._qualifications: set[tuple[int, int]] = set()
-
-    # ------------------------------------------------------------------
-    # Builder helpers (for test setup)
-    # ------------------------------------------------------------------
 
     def add_service_type(self, service_type: ServiceType) -> None:
         self._service_types[service_type.id] = service_type
@@ -71,10 +65,6 @@ class FakeAppointmentRepository:
         if vehicle is None or vehicle.customer_id != customer_id:
             return None
         return vehicle
-
-    # ------------------------------------------------------------------
-    # Availability (simplified deterministic version for unit tests)
-    # ------------------------------------------------------------------
 
     def _is_bay_free(self, bay_id: int, start: datetime, end: datetime) -> bool:
         return not any(
@@ -125,10 +115,6 @@ class FakeAppointmentRepository:
         self._tech_reservations.append((free_tech.id, query.requested_start, query.requested_end))
 
         return AvailabilityResult(service_bay=free_bay, technician=free_tech)
-
-    # ------------------------------------------------------------------
-    # Appointment CRUD
-    # ------------------------------------------------------------------
 
     async def save(self, appointment: Appointment) -> Appointment:
         from datetime import timezone

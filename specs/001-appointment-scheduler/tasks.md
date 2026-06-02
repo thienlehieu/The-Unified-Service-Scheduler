@@ -61,7 +61,7 @@
 - [X] T022 [US1] Implement `BookAppointment` use case in `src/application/use_cases/BookAppointment.py`: validate `start_time` is future, resolve `vehicle_id` ownership (FR-009), resolve `dealership_id` and `service_type_id`, calculate `end_time`, call repository atomic reservation, return `Appointment` domain entity or raise `BookingError(BookingErrorCode)`; use `AbstractAppointmentRepository` only — makes T015 pass
 - [X] T023 [US1] Implement `PostgresAppointmentRepository.book_appointment()` with explicit `AsyncSession` transaction: `SELECT service_bays FOR UPDATE SKIP LOCKED` (no overlap with CONFIRMED appointments), `SELECT technicians FOR UPDATE SKIP LOCKED` (qualified + no overlap), `INSERT INTO appointments`, `COMMIT` in `src/repository/postgres.py`
 - [X] T024 [US1] Add Redis cache-aside to `PostgresAppointmentRepository.get_service_type()` and `get_dealership()`: try `GET "service_type:{id}"` → miss → SELECT + `SETEX` TTL from `Settings.cache_ttl_seconds` in `src/repository/postgres.py`
-- [X] T025 [P] [US1] Create `BookAppointmentInput` Pydantic v2 model (`vehicle_id: UUID`, `service_type_id: UUID`, `dealership_id: UUID`, `requested_start_time: AwareDatetime`) with field validators in `src/presentation/inputs.py`
+- [X] T025 [P] [US1] Create `BookAppointmentInput` Pydantic v2 model (`vehicle_id: int`, `service_type_id: int`, `dealership_id: int`, `requested_start_time: AwareDatetime`) with field validators in `src/presentation/inputs.py`
 - [X] T026 [P] [US1] Create `AppointmentView` Pydantic v2 response model (all `Appointment` domain fields serialized to camelCase-compatible JSON) in `src/presentation/views/appointment.py`
 - [X] T027 [US1] Implement `POST /api/v1/appointments` route: extract `customer_id` from request state (injected by auth middleware), call `BookAppointment`, return `AppointmentView` with `status_code=201` and `Location` header in `src/presentation/routes/appointments.py`
 - [X] T028 [US1] Wire `BookAppointment` use case, `PostgresAppointmentRepository`, and `SubscriptionService` into `bootstrap()` factory; expose `get_use_cases()` FastAPI dependency in `src/bootstrap.py`
@@ -97,7 +97,7 @@
 
 **Goal**: Any confirmed `Appointment` can be retrieved by its ID by the owning customer. Requests from a different customer return `404 RESOURCE_NOT_FOUND` — the record's existence is not disclosed (FR-012).
 
-**Independent Test**: Create a confirmed appointment via `POST`, then `GET` it → `200` with all fields. `GET` the same ID authenticated as a different customer → `404`. `GET` a random UUID → `404`.
+**Independent Test**: Create a confirmed appointment via `POST`, then `GET` it → `200` with all fields. `GET` the same ID authenticated as a different customer → `404`. `GET` a non-existent integer ID → `404`.
 
 ### Tests — User Story 3 (write first, confirm failure before T037)
 
@@ -106,9 +106,9 @@
 ### Implementation — User Story 3
 
 - [X] T037 [US3] Implement `GetAppointment` use case in `src/application/use_cases/GetAppointment.py`: call `repository.get_by_id(appointment_id)`, if `None` raise `BookingError(RESOURCE_NOT_FOUND)`, if `appointment.customer_id != requesting_customer_id` raise `BookingError(RESOURCE_NOT_FOUND)`, else return `Appointment` domain entity
-- [X] T038 [US3] Add `get_by_id(appointment_id: UUID) -> Appointment | None` to `FakeAppointmentRepository` in `src/repository/fake.py` and `PostgresAppointmentRepository` (`SELECT * FROM appointments WHERE id = :id`) in `src/repository/postgres.py`; update `AbstractAppointmentRepository` Protocol in `src/repository/abstract.py`
+- [X] T038 [US3] Add `get_by_id(appointment_id: int) -> Appointment | None` to `FakeAppointmentRepository` in `src/repository/fake.py` and `PostgresAppointmentRepository` (`SELECT * FROM appointments WHERE id = :id`) in `src/repository/postgres.py`; update `AbstractAppointmentRepository` Protocol in `src/repository/abstract.py`
 - [X] T039 [US3] Implement `GET /api/v1/appointments/{appointment_id}` route: extract `customer_id` from request state, call `GetAppointment`, return `AppointmentView` 200 or propagate `BookingError` to handler in `src/presentation/routes/appointments.py`
-- [X] T040 [US3] Extend E2E test suite: `GET` owned appointment → `200` with all fields match, `GET` foreign appointment (different `customer_id`) → `404 RESOURCE_NOT_FOUND`, `GET` non-existent UUID → `404 RESOURCE_NOT_FOUND` in `src/tests/e2e/test_appointments_api.py`
+- [X] T040 [US3] Extend E2E test suite: `GET` owned appointment → `200` with all fields match, `GET` foreign appointment (different `customer_id`) → `404 RESOURCE_NOT_FOUND`, `GET` non-existent integer ID → `404 RESOURCE_NOT_FOUND` in `src/tests/e2e/test_appointments_api.py`
 
 **Checkpoint**: User Story 3 fully functional and independently testable. `GET /api/v1/appointments/{id}` returns confirmed records to owning customers only.
 

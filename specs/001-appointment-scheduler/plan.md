@@ -43,7 +43,7 @@ Build a backend REST API service in Python (FastAPI) that allows customers to bo
 | I. Code Quality | ✅ PASS | Clean Architecture enforces single-responsibility; complexity limit of 10 enforced by `ruff`; all public APIs typed |
 | II. Test-First Development | ✅ PASS | TDD workflow in task ordering: write failing tests first (FakeRepository), then implement |
 | III. Testing Standards | ✅ PASS | Unit (FakeRepository, no infra), Integration (testcontainers PostgreSQL/Redis), E2E (httpx + ASGI), performance test for concurrency; ≥ 90% coverage target |
-| IV. Data Consistency | ✅ PASS | `SELECT FOR UPDATE SKIP LOCKED` inside explicit transaction; `version` optimistic-lock field on Appointment; Alembic backward-compatible migrations; idempotency via UUID appointment ID |
+| IV. Data Consistency | ✅ PASS | `SELECT FOR UPDATE SKIP LOCKED` inside explicit transaction; `version` optimistic-lock field on Appointment; Alembic backward-compatible migrations; integer primary keys across persisted entities |
 | V. Performance Requirements | ✅ PASS | Redis cache for ServiceType/Dealership reference data; partial indexes on `appointments` for overlap queries; no N+1 (explicit joins); async SQLAlchemy avoids thread blocking |
 
 **Constitution Check result**: ✅ ALL GATES PASS — no violations, no complexity justification required.
@@ -259,7 +259,7 @@ All unknowns resolved. See [research.md](research.md) for full decision rational
 | I. Code Quality | ✅ PASS | 4-layer architecture enforces single responsibility; ORM models have no business logic |
 | II. Test-First | ✅ PASS | FakeRepository enables TDD without DB; tasks will be ordered test-first |
 | III. Testing | ✅ PASS | Unit (FakeRepository), Integration (testcontainers), E2E (httpx), Concurrency (test_booking_concurrency.py) |
-| IV. Data Consistency | ✅ PASS | `version` field on Appointment; SELECT FOR UPDATE for booking; Alembic migrations; UUID idempotency |
+| IV. Data Consistency | ✅ PASS | `version` field on Appointment; SELECT FOR UPDATE for booking; Alembic migrations; integer primary keys across persisted entities |
 | V. Performance | ✅ PASS | 6 partial/composite indexes defined; Redis cache designed; async throughout; no N+1 patterns |
 
 **Post-design gate result**: ✅ ALL GATES PASS
