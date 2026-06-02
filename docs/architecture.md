@@ -25,6 +25,8 @@ The Unified Service Scheduler is a FastAPI backend for booking and retrieving au
 
 The current implementation follows a pragmatic clean-architecture shape: HTTP concerns stay in the presentation layer, business rules live in use cases, and database access stays behind the repository interface.
 
+![alt text](architecture_diagram.png)
+
 ## Entity Relationship Overview
 
 ```
@@ -81,83 +83,7 @@ Dealership ──< ServiceBay ────────────────�
 
 ## Request Flow
 
-### Booking
-
-`POST /api/v1/appointments` flows through these steps:
-
-1. FastAPI receives the request in `src/app.py`.
-2. In development mode, middleware reads `X-Customer-Id` and stores it in `request.state.customer_id`.
-3. `src/presentation/appointments.py` validates the request body and resolves `customer_id` through `_get_customer_id()`.
-4. `BookAppointmentUseCase` validates the request:
-   - requested time must be in the future
-   - service type must exist
-   - dealership must exist
-   - vehicle must belong to the requesting customer
-5. The repository derives availability by finding an open service bay and a qualified technician.
-6. The repository persists the appointment and returns the confirmed domain entity.
-7. The presentation layer serializes that domain entity into the API response.
-
-### Retrieval
-
-`GET /api/v1/appointments/{appointment_id}` is simpler:
-
-1. Resolve `customer_id` from request state or debug header.
-2. Call `GetAppointmentUseCase`.
-3. Query by `appointment_id` and `customer_id` together.
-4. Return the appointment if it exists; otherwise raise `RESOURCE_NOT_FOUND`.
-
-## Layer Responsibilities
-
-## Presentation
-
-- Files: `src/presentation/router.py`, `src/presentation/appointments.py`, `src/presentation/schemas.py`
-- Owns HTTP-specific concerns:
-  - route definitions
-  - request parsing
-  - OpenAPI metadata
-  - dependency injection wiring
-  - translation of domain objects into API response models
-
-## Application
-
-- Files: `src/application/use_cases/BookAppointment.py`, `src/application/use_cases/GetAppointment.py`
-- Owns workflow logic:
-  - validation ordering
-  - booking orchestration
-  - retrieval rules
-  - raising business errors through `BookingError`
-
-## Domain
-
-- Files under `src/domains/`
-- Contains pure Python types only.
-- No FastAPI or SQLAlchemy dependencies.
-- Key entities include:
-  - `Appointment`
-  - `ServiceType`
-  - `Dealership`
-  - `Vehicle`
-  - `ServiceBay`
-  - `Technician`
-  - `AvailabilityQuery`
-  - `AvailabilityResult`
-
-## Repository
-
-- Interface: `src/repository/abstract.py`
-- Implementations:
-  - `src/repository/postgres.py`
-  - `src/repository/fake.py`
-
-The use cases depend on `AbstractAppointmentRepository`, not on SQLAlchemy directly. That keeps unit tests fast and lets the fake repository stand in for the real database in most test cases.
-
-## Persistence
-
-- SQLAlchemy models live in `src/models/` with one model per file.
-- `Base` is defined in `src/models/__init__.py` and re-exports the model classes.
-- Alembic reads model metadata from the shared declarative base.
-
-The current database uses integer primary keys for all entities.
+![alt text](dataflow_diagram.png)
 
 ## Infrastructure
 
@@ -180,15 +106,6 @@ Redis is used as an optional cache for low-churn reference data in the PostgreSQ
 
 These reads happen during booking validation and are good cache candidates because they change infrequently compared with appointment traffic.
 
-### Where caching lives
-
-Caching is implemented inside `src/repository/postgres.py`, not in the use cases or route layer.
-
-That keeps the application layer unaware of cache mechanics and preserves the repository contract:
-
-- use cases ask for `get_service_type()` and `get_dealership()`
-- the repository decides whether to serve those reads from Redis or PostgreSQL
-
 ### Cache pattern
 
 The implementation uses a cache-aside pattern:
@@ -204,32 +121,11 @@ Current key formats:
 - `service_type:{id}`
 - `dealership:{id}`
 
-### TTL and invalidation
-
-The TTL comes from `Settings.cache_ttl_seconds` in `src/config.py` and is passed into the repository from `src/presentation/appointments.py`.
-
-Current invalidation is time-based only:
-
-- cached entries expire automatically after the configured TTL
-- there is no active write-through or pub/sub invalidation path yet
-
-This is acceptable for the current service because the cached entities are treated as reference data rather than rapidly changing transactional state.
-
 ### Failure behavior
 
 - If Redis is available, the repository uses it for cache lookups and writes.
 - If Redis is not bootstrapped, the request still works and falls back to PostgreSQL reads.
 - The fake repository used in unit tests does not implement caching.
-
-### Why appointments are not cached
-
-Appointments are transactional and concurrency-sensitive. The service relies on PostgreSQL as the source of truth for:
-
-- availability checks
-- row locking
-- final persisted appointment state
-
-Caching appointments or availability decisions in Redis would risk stale reads and would complicate correctness under contention.
 
 ## Concurrency Strategy
 

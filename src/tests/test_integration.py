@@ -52,12 +52,14 @@ def postgres_url() -> Generator[str, None, None]:
         yield url
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture()
 async def engine(postgres_url: str) -> AsyncGenerator[AsyncEngine, None]:
     eng = create_async_engine(postgres_url, echo=False)
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield eng
+    async with eng.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
     await eng.dispose()
 
 
@@ -129,6 +131,8 @@ async def test_concurrent_bookings_exactly_one_winner(postgres_url: str) -> None
     from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
     eng = create_async_engine(postgres_url, pool_size=20, max_overflow=0)
+    async with eng.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     factory = async_sessionmaker(bind=eng, class_=AsyncSession, expire_on_commit=False)
 
     # Seed once
@@ -154,6 +158,9 @@ async def test_concurrent_bookings_exactly_one_winner(postgres_url: str) -> None
                 return False
 
     results = await asyncio.gather(*[attempt() for _ in range(10)])
+
+    async with eng.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
     await eng.dispose()
 
     winners = sum(results)
