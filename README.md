@@ -9,6 +9,7 @@ Start here:
 - [Onboarding](docs/onboarding.md)
 - [Architecture](docs/architecture.md)
 - [API Reference](docs/api-reference.md)
+- [AI Journey](docs/ai_usage.md)
 
 ## Diagrams
 
